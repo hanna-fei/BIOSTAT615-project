@@ -240,7 +240,7 @@ The app calls `summarise_chain` on every playback frame with `upto` = the viewed
 Takes the output of `read_draws` and returns one row per parameter with `parameter`, `chains`, `draws_per_chain`, `mean`, `sd`, `rhat`, `ess`, `status`, and a list of `problems`.
 
 - **R-hat**: split R-hat (Gelman et al., *Bayesian Data Analysis*, 3rd ed., ch. 11). Split each chain in half, then compute the between- and within-chain variance over the 2m halves. `NA` when there is only one chain. Base R only.
-- **ESS**: the sum over chains of each chain's ESS, computed with the same Geyer method as `summarise_chain`. Reuse that code; do not write a second ESS. The README says this is simpler than Stan's rank-normalized ESS.
+- **ESS**: the multi-chain ESS (BDA3, ch. 11). Split each chain in half as for R-hat, average the half-chains' autocovariances, and combine them into one autocorrelation per lag, ρ_t = 1 − (W − mean autocovariance at lag t) / var⁺, so chains that disagree lower the ESS. Truncate the sum with the same Geyer code as `summarise_chain` (reuse it, and its autocovariances; do not write a second truncation rule). This replaced an earlier sum of per-chain ESS (Dec 13), which could not agree with `posterior` when chains disagree. The README says this is simpler than Stan's rank-normalized ESS.
 - **Status thresholds** (the worst one wins):
 
 | Check | Green | Yellow | Red |
@@ -278,7 +278,7 @@ Fixed sentences, filled in with numbers, one per problem type. The verdict lists
 
 A Python re-implementation during planning gave: Healthy R-hat 1.006 and ESS about 1,750; Chains disagree R-hat 6.7 and ESS 36; Sticky R-hat 1.03 and ESS 87; Too short ESS 98. Chains sticky enough for a red ESS also push R-hat above 1.01, so Sticky is not expected to have a green R-hat. Re-check these numbers in R after generating the files.
 
-Re-checked in R (Dec 12): Healthy R-hat 1.003, ESS 1,745 (all green); Chains disagree R-hat 5.49, ESS 26; Sticky R-hat 1.038, ESS 97; Too short R-hat 1.050, ESS 81, 100 draws per chain. R-hat matches `posterior::rhat_basic()` exactly on all four. With 4 chains, R-hat² ≈ 1 + 8 / ESS, so a Sticky ESS just under 100 puts R-hat at the 1.05 boundary: at step size 0.2 only 15 of 40 seed sets gave red ESS with R-hat no worse than yellow. The Sticky seeds are therefore chosen, not fixed in advance: `make_examples.R` tries seed bases 300, 310, 320, … in order and keeps the first that shows slow mixing (370), and says so in a comment. The Sticky test then checks that the committed file still shows its problem.
+Re-checked in R (Dec 13, multi-chain ESS): Healthy R-hat 1.003, ESS 1,649 (all green); Chains disagree R-hat 5.49, ESS 4; Sticky R-hat 1.038, ESS 60; Too short R-hat 1.050, ESS 50, 100 draws per chain. R-hat matches `posterior::rhat_basic()` exactly and ESS is within 5% of `posterior::ess_basic()` on all four. Slow mixing also pushes R-hat up: at step size 0.2, 21 of 40 seed sets gave red ESS with R-hat no worse than yellow. The Sticky seeds are therefore chosen, not fixed in advance: `make_examples.R` tries seed bases 300, 310, 320, … in order and keeps the first that shows slow mixing (370), and says so in a comment. The Sticky test then checks that the committed file still shows its problem.
 
 ### Design for multiple chains
 
@@ -310,8 +310,8 @@ Tests check external behaviour through the two seams, `run_chain()` and `summari
    | Standard normal | 2.4 | 0.014 | 0.028 | 0.06 |
    | Bimodal | 4 | 0.060 | 0.141 | 0.25 |
 
-   Quartiles must also be within tolerance of the true quartiles. Calibrate those tolerances the same way (4 times the sd over 30 seeds) when writing the test, and record the calibration in a comment. Opposite test: Bimodal with step size 0.05, started at −3, must have an estimate below 0, far from the true +1.2. During planning it gave −3.21.
-5. **ESS is accurate.** On simulated AR(1) chains (φ ∈ {0, 0.5, 0.9}, n = 20,000, fixed seeds), whose true ESS is n(1 − φ)/(1 + φ), `summarise_chain` gives an ESS within 15% of the truth and within 15% of `coda::effectiveSize()`.
+   Quartiles must also be within tolerance of the true quartiles. Calibrate those tolerances the same way (4 times the sd over 30 seeds) when writing the test, and record the calibration in a comment. Calibrated (Dec 13): Q1, Q2, Q3 tolerances 0.008, 0.009, 0.008 (Drug trial); 0.08 each (Standard normal); 0.47, 0.18, 0.09 (Bimodal, whose Q1 sits in the small mode). The measured spread of the mean matched planning. Opposite test: Bimodal with step size 0.05, started at −3, must have an estimate below 0, far from the true +1.2. During planning it gave −3.21.
+5. **ESS is accurate.** On simulated AR(1) chains (φ ∈ {0, 0.5, 0.9}, n = 20,000, fixed seeds), whose true ESS is n(1 − φ)/(1 + φ), `summarise_chain` gives an ESS that, averaged over seeds 1 to 20, is within 5% of the truth, and for one chain (seed 1) is within 15% of `coda::effectiveSize()`. A single chain cannot be held to 15% of the truth: at φ = 0.9 the ESS has sd 9% across seeds and lands outside 15% for about 1 seed in 10 (seed 1 included). The average has sd of at most 2%, so 5% still catches a real bias.
 
 ### Edge cases
 
@@ -328,7 +328,7 @@ The edge-case tests are written together with `summarise_chain` (Saturday mornin
 
 - `read_draws`: a `posterior`-format file loads with the right chains and parameters; no `.chain` column gives one chain; each error case gives its message.
 - Split R-hat matches `posterior::rhat_basic()` within 0.005 on all four example files.
-- ESS is within 20% of `posterior::ess_basic()` on Healthy and Sticky.
+- ESS is within 10% of `posterior::ess_basic()` on all four example files.
 - Healthy: every status green. Chains disagree: R-hat red. Sticky: ESS red, and R-hat no worse than yellow. Too short: the too-short problem appears.
 - One-chain input: `rhat` is `NA`, with no warnings.
 

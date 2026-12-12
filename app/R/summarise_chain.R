@@ -52,15 +52,22 @@ summarise_chain <- function(chain, burn_in = 0, upto = length(chain)) {
   summary
 }
 
-# Autocorrelations at every lag 0..(n - 1), using the same (biased, divide by
-# n) estimator as stats::acf and coda. The chain is zero-padded to at least
-# twice its length so the FFT gives the linear, not circular, autocovariance.
-autocorrelations <- function(x) {
+# Autocovariances at every lag 0..(n - 1), using the same (biased, divide by
+# n) estimator as stats::acf, coda and posterior. The chain is zero-padded to
+# at least twice its length so the FFT gives the linear, not circular,
+# autocovariance. (R's inverse FFT is unnormalised, hence the division by
+# the padded length.)
+autocovariances <- function(x) {
   n <- length(x)
   centred <- x - mean(x)
   padded_length <- stats::nextn(2 * n)
   transformed <- stats::fft(c(centred, rep(0, padded_length - n)))
-  autocovariance <- Re(stats::fft(Mod(transformed)^2, inverse = TRUE))[seq_len(n)]
+  Re(stats::fft(Mod(transformed)^2, inverse = TRUE))[seq_len(n)] / padded_length / n
+}
+
+# Autocorrelations at every lag 0..(n - 1).
+autocorrelations <- function(x) {
+  autocovariance <- autocovariances(x)
   autocovariance / autocovariance[1]
 }
 

@@ -7,11 +7,11 @@
 # and Too short use their seed base as given.
 #
 # Sticky is the exception, and its seeds were chosen. It is meant to show slow
-# mixing: ESS red while R-hat stays no worse than yellow. With 4 chains,
-# R-hat^2 is about 1 + 8 / ESS, so an ESS just under 100 puts R-hat right at
-# the 1.05 boundary and many seed sets make it red. (At step size 0.2, 15 of
-# 40 seed sets gave both.) The script tries seed bases 300, 310, 320, ... in
-# order and keeps the first that shows slow mixing, and prints which one.
+# mixing: ESS red while R-hat stays no worse than yellow. Slow mixing also
+# pushes R-hat up, and at step size 0.2 it lands above 1.05 for many seed
+# sets: with the multi-chain ESS, 21 of 40 seed sets gave both. The script
+# tries seed bases 300, 310, 320, ... in order and keeps the first that shows
+# slow mixing, and prints which one (370).
 
 for (f in list.files("app/R", full.names = TRUE)) source(f)
 

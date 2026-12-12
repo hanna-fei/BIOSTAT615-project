@@ -24,19 +24,24 @@ worst_status <- function(statuses) {
   status_levels[max(match(statuses, status_levels))]
 }
 
-# Split R-hat (Gelman et al., BDA3, ch. 11): split each chain in half, then
-# compare the variance between and within the 2m half-chains. With an odd
-# number of draws per chain the middle draw is left out, as posterior does.
-# NA with only one chain, or when the half-chains have no variance.
-split_rhat <- function(values, chain) {
+# Split each chain in half (BDA3, ch. 11), giving 2m half-chains of equal
+# length. With an odd number of draws per chain the middle draw is left out,
+# as posterior does.
+split_halves <- function(values, chain) {
   chains <- split(values, chain)
-  if (length(chains) < 2) return(NA_real_)
-
   n_per_chain <- length(chains[[1]])
   half <- n_per_chain %/% 2
-  halves <- unlist(lapply(chains, function(x) {
+  unlist(lapply(chains, function(x) {
     list(x[seq_len(half)], x[(n_per_chain - half + 1):n_per_chain])
   }), recursive = FALSE)
+}
+
+# Split R-hat: compare the variance between and within the half-chains.
+# NA with only one chain, or when the half-chains have no variance.
+split_rhat <- function(values, chain) {
+  if (length(unique(chain)) < 2) return(NA_real_)
+  halves <- split_halves(values, chain)
+  half <- length(halves[[1]])
 
   means <- vapply(halves, mean, numeric(1))
   within <- mean(vapply(halves, stats::var, numeric(1)))
@@ -45,11 +50,27 @@ split_rhat <- function(values, chain) {
   sqrt((between / within + half - 1) / half)
 }
 
-# ESS of a parameter: the sum over chains of each chain's ESS, from the same
-# Geyer computation as the Explorer (summarise_chain). NA if any chain's ESS
-# is NA (e.g. a chain that never moved).
-chains_ess <- function(values, chain) {
-  sum(vapply(split(values, chain), function(x) summarise_chain(x)$ess, numeric(1)))
+# Multi-chain ESS (BDA3, ch. 11): combine the half-chains' autocovariances
+# into one autocorrelation per lag,
+#   rho_t = 1 - (W - mean autocovariance at lag t) / var_plus,
+# so chains that disagree (var_plus > W) lower the ESS. The sum is truncated
+# with Geyer's initial positive sequence, the same code as summarise_chain.
+# Basic, not rank-normalised: simpler than Stan's ESS. Works with one chain
+# (its two halves). NA when the half-chains have no variance.
+multi_chain_ess <- function(values, chain) {
+  halves <- split_halves(values, chain)
+  half <- length(halves[[1]])
+  if (half < 3) return(NA_real_)
+
+  mean_autocovariance <- rowMeans(vapply(halves, autocovariances, numeric(half)))
+  within <- mean_autocovariance[1] * half / (half - 1)
+  if (!is.finite(within) || within == 0) return(NA_real_)
+  var_plus <- within * (half - 1) / half
+  if (length(halves) > 1) var_plus <- var_plus + stats::var(vapply(halves, mean, numeric(1)))
+
+  rho <- 1 - (within - mean_autocovariance) / var_plus
+  rho[1] <- 1
+  length(halves) * half / geyer_autocorrelation_time(rho)
 }
 
 diagnose_chains <- function(draws) {
@@ -60,7 +81,7 @@ diagnose_chains <- function(draws) {
   rows <- lapply(names(draws$draws), function(parameter) {
     values <- draws$draws[[parameter]]
     rhat <- split_rhat(values, chain)
-    ess <- chains_ess(values, chain)
+    ess <- multi_chain_ess(values, chain)
 
     checks <- c(rhat = rhat_status(rhat), ess = ess_status(ess),
                 too_short = draws_status(draws_per_chain))
