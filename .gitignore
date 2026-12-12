@@ -30,3 +30,6 @@ homework/**/data/
 
 # Rendered copy of SPEC.md
 SPEC.html
+
+# Shinylive build output (built and deployed by CI, never committed)
+_site/
