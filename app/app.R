@@ -24,6 +24,13 @@ browser_helpers <- tags$script(HTML("
   Shiny.addCustomMessageHandler('set-disabled', function(m) {
     document.getElementById(m.id).disabled = m.disabled;
   });
+  Shiny.addCustomMessageHandler('clear-upload', function(m) {
+    var input = document.getElementById(m.id);
+    if (!input) return;
+    input.value = '';
+    $(input).closest('.input-group').find('input[type=text]').val('');
+    $('#' + m.id + '_progress').css('visibility', 'hidden');
+  });
   Shiny.addCustomMessageHandler('pause-playback', function(m) {
     if ($('#' + m.id).data('animTimer')) {
       $('.slider-animate-button[data-target-id=\"' + m.id + '\"]').click();
@@ -220,8 +227,17 @@ server <- function(input, output, session) {
 
   # The draws file being diagnosed: the chosen example, or the last upload.
   draws_path <- reactiveVal(example_files[["Healthy"]])
-  observeEvent(input$example_file, draws_path(example_files[[input$example_file]]))
-  observeEvent(input$draws_file, draws_path(input$draws_file$datapath))
+  # Whichever was chosen last is shown, and the other control is cleared so
+  # it never looks selected. (Clearing the example to NULL does not re-fire
+  # its observer; clearing the upload lets the same file be uploaded again.)
+  observeEvent(input$example_file, {
+    draws_path(example_files[[input$example_file]])
+    session$sendCustomMessage("clear-upload", list(id = "draws_file"))
+  })
+  observeEvent(input$draws_file, {
+    draws_path(input$draws_file$datapath)
+    updateRadioButtons(session, "example_file", selected = character(0))
+  })
 
   draws <- reactive(read_draws(draws_path()))
   diagnosis <- reactive({
