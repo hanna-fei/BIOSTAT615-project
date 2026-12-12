@@ -46,8 +46,20 @@ write_verdict <- function(diagnosis, max_parameters = 6) {
       format(draws_per_chain, big.mark = ",")))
   }
 
+  # An ESS problem gets a sentence only when the ESS is below the number of
+  # draws. ESS < 400 with ESS >= draws means fewer than 400 draws in total,
+  # which always triggers the too-short problem, and that sentence already
+  # says to run longer. (Stan's draws can be anti-correlated, so ESS can
+  # exceed the number of draws.)
+  ess_sentence <- function(row) {
+    "ess" %in% row$problems[[1]] && !is.na(row$ess) && row$ess < total_draws
+  }
+
   ordered <- diagnosis[parameter_severity(diagnosis), ]
-  with_problems <- ordered[vapply(ordered$problems, function(p) any(p %in% c("rhat", "ess")), logical(1)), ]
+  has_sentence <- vapply(seq_len(nrow(ordered)), function(i) {
+    "rhat" %in% ordered$problems[[i]] || ess_sentence(ordered[i, ])
+  }, logical(1))
+  with_problems <- ordered[has_sentence, ]
   shown <- utils::head(with_problems, max_parameters)
 
   for (i in seq_len(nrow(shown))) {
@@ -58,9 +70,9 @@ write_verdict <- function(diagnosis, max_parameters = 6) {
         "The chains for `%s` landed in different places (R-hat %.3f), so they have not found the same answer. Try more iterations, starting points closer together, or check whether the target has more than one mode.",
         row$parameter, row$rhat))
     }
-    if ("ess" %in% problems) {
+    if (ess_sentence(row)) {
       sentences <- c(sentences, sprintf(
-        "Your %s draws of `%s` are worth only about %s independent draws. Run more iterations; thinning does not help.",
+        "Your %s draws of `%s` carry as much information about its mean as about %s independent draws, because each draw mostly repeats the one before. Run more iterations; thinning does not help.",
         format(total_draws, big.mark = ","), row$parameter,
         format(round(row$ess), big.mark = ",")))
     }

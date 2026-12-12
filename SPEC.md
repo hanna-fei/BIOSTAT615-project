@@ -254,7 +254,7 @@ Takes the output of `read_draws` and returns one row per parameter with `paramet
 Fixed sentences, filled in with numbers, one per problem type. The verdict lists the worst parameters first.
 
 - R-hat high: "The chains for `X` landed in different places (R-hat 1.12), so they have not found the same answer. Try more iterations, starting points closer together, or check whether the target has more than one mode." See it happen: Bimodal distribution, step size 0.05, starting point −3. See the fix: the same with step size 4.
-- ESS low: "Your N draws of `X` are worth only about M independent draws. Run more iterations; thinning does not help." See it happen: Standard normal, step size 0.2. See the fix: the same with step size 2.4.
+- ESS low: "Your N draws of `X` carry as much information about its mean as about M independent draws, because each draw mostly repeats the one before. Run more iterations; thinning does not help." Left out when M ≥ N: HMC draws can be anti-correlated, so ESS can exceed the number of draws, and an ESS below 400 with M ≥ N means fewer than 400 draws in total, which always triggers the too-short problem; its sentence already says to run longer. The parameter keeps its status in the table. See it happen: Standard normal, step size 0.2. See the fix: the same with step size 2.4.
 - Too short: "Only N draws per chain, too few to trust any diagnostic. Run longer." See it happen: Drug trial, 100 iterations. See the fix: the same with 5,000 iterations.
 - All green: "All parameters look fine: the chains agree (R-hat below 1.01) and each has at least 400 effective draws."
 
