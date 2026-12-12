@@ -101,6 +101,11 @@ target_bimodal <- function() {
   )
 }
 
+# The target a Run was made from, rebuilt from the Run's stored settings.
+target_of_run <- function(run) {
+  get_target(attr(run, "preset"), attr(run, "k"), attr(run, "n"))
+}
+
 # Look up a preset by its display name. k and n are used only by the Drug trial.
 get_target <- function(preset, k = NULL, n = NULL) {
   switch(

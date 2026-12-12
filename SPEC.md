@@ -339,7 +339,7 @@ A GitHub Actions workflow installs R, `testthat`, `coda` and `posterior` and run
 ### Manual deployment checklist (after each deployment)
 
 1. The GitHub Pages URL loads in a fresh private window and the loading message appears.
-2. A default Run (seed 42) shows the same first five positions and the same final estimate as `run_chain` with the same arguments in native R.
+2. A default Run (seed 42), viewed at its last iteration, shows the same estimate in the diagnostics panel as `summarise_chain` on the same Run in native R. The same settings with 10 iterations, stepped through iterations 1 to 5, show the same r and u under the walk panel as `run_chain` in native R. (The r and u come from the same random number stream as the positions, so matching them checks the stream without an extra on-screen readout.)
 3. All four panels and the Run log render, playback runs, and pausing and dragging the slider both work.
 4. Each preset Runs, and an invalid Drug trial input disables Run with its message.
 5. Chain Doctor shows the expected status for each of the four example files, and a draws file exported from a real brms fit loads.
