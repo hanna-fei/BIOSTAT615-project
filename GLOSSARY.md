@@ -101,7 +101,7 @@ One numeric column of a draws file.
 _Avoid_: Variable, column (in UI text)
 
 **R-hat**:
-Split R-hat, comparing the variance between and within half-chains; near 1 when the chains agree.
+Split R-hat, comparing the variance between and within half-chains; near 1 when the chains agree. Written "R-hat" in code and documents, and shown as the symbol R̂ (an R with a hat) in the app.
 _Avoid_: Rhat, PSRF, Gelman-Rubin
 
 **Status**:

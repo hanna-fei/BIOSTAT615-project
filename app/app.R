@@ -45,6 +45,10 @@ page_css <- tags$style(HTML("
   .status-dot { display: inline-block; width: 0.7em; height: 0.7em;
                 border-radius: 50%; margin-right: 0.35em; }
   .verdict p { margin-bottom: 0.5rem; }
+  .rhat { position: relative; display: inline-block; }
+  .rhat-hat { position: absolute; left: 50%; top: -0.32em; transform: translateX(-50%);
+              font-size: 0.85em;
+              line-height: 1; pointer-events: none; }
   .doctor-notes { color: #6c757d; font-size: 0.9rem; }
 "))
 
@@ -236,7 +240,7 @@ server <- function(input, output, session) {
     tagList(
       div(class = "verdict", p(lapply(sentences, sentence_with_code))),
       if (length(draws()$notes) > 0) {
-        div(class = "doctor-notes", lapply(draws()$notes, p))
+        div(class = "doctor-notes", lapply(draws()$notes, function(note) p(with_rhat(note))))
       }
     )
   })
@@ -269,11 +273,30 @@ server <- function(input, output, session) {
   })
 }
 
+# R-hat as people see it: an R with a hat drawn over it. (A combining
+# circumflex, "R̂", lands beside the R in some fonts, so the hat is
+# positioned with CSS instead.) Screen readers read "R-hat".
+rhat_tag <- function() {
+  # .noWS: no whitespace inside or around the spans, so "(R-hat 1.05)" does
+  # not render as "( R ^ 1.05)".
+  span(class = "rhat", `aria-label` = "R-hat", role = "img", title = "R-hat",
+       .noWS = c("outside", "inside"),
+       "R", span(class = "rhat-hat", `aria-hidden` = "true", .noWS = c("outside", "inside"), "^"))
+}
+
+# Text with every "R-hat" shown as the R-hat symbol.
+with_rhat <- function(text) {
+  pieces <- regmatches(text, gregexpr("R-hat", text, fixed = TRUE), invert = TRUE)[[1]]
+  tagList(lapply(seq_along(pieces), function(i) {
+    if (i < length(pieces)) tagList(pieces[i], rhat_tag()) else pieces[i]
+  }))
+}
+
 # One verdict sentence, with `parameter` names shown as code.
 sentence_with_code <- function(sentence) {
   pieces <- strsplit(sentence, "`", fixed = TRUE)[[1]]
   tagList(lapply(seq_along(pieces), function(i) {
-    if (i %% 2 == 0) code(pieces[i]) else pieces[i]
+    if (i %% 2 == 0) code(pieces[i]) else with_rhat(pieces[i])
   }), " ")
 }
 
@@ -309,7 +332,7 @@ parameter_table <- function(diagnosis) {
   })
   tags$table(
     class = "table table-sm",
-    tags$thead(tags$tr(lapply(c("Parameter", "Mean", "SD", "R-hat", "ESS", "Status", ""),
+    tags$thead(tags$tr(lapply(list("Parameter", "Mean", "SD", rhat_tag(), "ESS", "Status", ""),
                               tags$th))),
     tags$tbody(rows)
   )
