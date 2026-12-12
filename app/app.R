@@ -33,7 +33,10 @@ step_size_css <- tags$style(HTML("
 
 ui <- page_sidebar(
   title = "Metropolis-Hastings Explorer",
-  header = tagList(browser_helpers, step_size_css),
+  # Not fillable: each plot keeps its own height and the page scrolls,
+  # instead of every card being squeezed into the window height.
+  fillable = FALSE,
+  tags$head(browser_helpers, step_size_css),
   sidebar = sidebar(
     width = 280,
     selectInput("preset", "Preset", choices = presets, selected = default_preset),
