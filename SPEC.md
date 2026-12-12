@@ -181,7 +181,7 @@ The chain is the `position` column. Settings (preset, k, n, step size, start, it
 - All comparisons are on the log scale to avoid underflow: accept when log u < log f(x') − log f(x).
 - A proposal outside the support (Drug trial: p ≤ 0 or p ≥ 1) has log f = −Inf and is always rejected. The comparison must never produce `NaN`: the starting point is validated to have log f > −Inf, so log f(x) is always finite.
 - On rejection the current position is recorded again.
-- Input validation happens before `run_chain` is called. The Run button is disabled with a message when: k or n is not an integer, n < 1, k < 0, k > n, the starting point is outside the support, iterations is outside 10 to 20,000, or burn-in is outside 0 to iterations − 1.
+- Input validation happens before `run_chain` is called. The Run button is disabled with a message when: k or n is not an integer, n < 1, k < 0, k > n, the starting point is outside the support, iterations is outside 10 to 20,000, burn-in is outside 0 to iterations − 1, or the seed is not a whole number.
 
 ### Diagnostics (output of `summarise_chain`)
 
@@ -214,7 +214,7 @@ The app calls `summarise_chain` on every playback frame with `upto` = the viewed
 
 ### Controls
 
-- The step-size slider is a `sliderInput` over log₁₀(s) from −2 to log₁₀(5) ≈ 0.699, with its own value label hidden. The text "s = …" (three significant figures) is printed under it, and the server uses 10^value.
+- The step-size slider is a `sliderInput` over log₁₀(s) from −2 to log₁₀(5) ≈ 0.699, with its own value label hidden. The text "s = …" (three significant figures) is printed under it, and the server uses 10^value rounded to the same three significant figures, so the step size used is exactly the one shown (for example 0.05, 2.4 and 4 for the Chain Doctor settings).
 - The k and n inputs are shown only for the Drug trial.
 - Changing the preset resets the starting point to that preset's default. It does not change the step size, iterations or seed.
 - Changing iterations resets the burn-in to 10% of iterations, rounded.
