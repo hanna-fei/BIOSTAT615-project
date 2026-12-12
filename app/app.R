@@ -45,6 +45,9 @@ page_css <- tags$style(HTML("
   .status-dot { display: inline-block; width: 0.7em; height: 0.7em;
                 border-radius: 50%; margin-right: 0.35em; }
   .verdict p { margin-bottom: 0.5rem; }
+  .verdict h6 { margin: 0.75rem 0 0.35rem; font-weight: 600; }
+  .verdict ul { margin-bottom: 0.5rem; padding-left: 1.2rem; }
+  .verdict li { margin-bottom: 0.3rem; }
   .rhat { position: relative; display: inline-block; }
   .rhat-hat { position: absolute; left: 50%; top: -0.32em; transform: translateX(-50%);
               font-size: 0.85em;
@@ -236,9 +239,8 @@ server <- function(input, output, session) {
     if (!is.null(draws()$error)) {
       return(p(class = "run-message", draws()$error))
     }
-    sentences <- write_verdict(diagnosis())
     tagList(
-      div(class = "verdict", p(lapply(sentences, sentence_with_code))),
+      verdict_ui(write_verdict(diagnosis())),
       if (length(draws()$notes) > 0) {
         div(class = "doctor-notes", lapply(draws()$notes, function(note) p(with_rhat(note))))
       }
@@ -290,6 +292,42 @@ with_rhat <- function(text) {
   tagList(lapply(seq_along(pieces), function(i) {
     if (i < length(pieces)) tagList(pieces[i], rhat_tag()) else pieces[i]
   }))
+}
+
+# The verdict: one line about the whole file, then what is wrong with each
+# parameter (worst first), then what to do, once per kind of problem.
+verdict_ui <- function(verdict) {
+  plural <- function(n, one, many) if (n == 1) one else many
+
+  parameter_items <- lapply(verdict$parameters, function(entry) {
+    tags$li(
+      span(class = "status-dot", style = sprintf("background: %s;", status_colours[[entry$status]])),
+      code(entry$parameter, .noWS = "after"), ": ",
+      sentence_with_code(paste(entry$findings, collapse = " "))
+    )
+  })
+  fix_items <- lapply(verdict$fixes, function(fix) {
+    label <- sub(":.*$", ":", fix$text)
+    tags$li(strong(label), " ", sentence_with_code(sub("^[^:]*: ", "", fix$text)),
+            explorer_link(fix$problem, FALSE, "See it happen"), " · ",
+            explorer_link(fix$problem, TRUE, "See the fix"))
+  })
+
+  div(
+    class = "verdict",
+    p(strong(sentence_with_code(verdict$overall))),
+    if (length(parameter_items) > 0) tagList(
+      tags$h6("By parameter"),
+      tags$ul(parameter_items),
+      if (verdict$hidden > 0) p(sprintf("%d more %s also %s problems; see the table.",
+                                        verdict$hidden, plural(verdict$hidden, "parameter", "parameters"),
+                                        plural(verdict$hidden, "has", "have"))),
+      if (verdict$fine > 0) p(class = "doctor-notes",
+                              sprintf("The other %d %s look fine.", verdict$fine,
+                                      plural(verdict$fine, "parameter", "parameters")))
+    ),
+    if (length(fix_items) > 0) tagList(tags$h6("What to do"), tags$ul(fix_items))
+  )
 }
 
 # One verdict sentence, with `parameter` names shown as code.

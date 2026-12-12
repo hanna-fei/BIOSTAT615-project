@@ -251,14 +251,22 @@ Takes the output of `read_draws` and returns one row per parameter with `paramet
 
 #### Verdict and fixes
 
-Fixed sentences, filled in with numbers, one per problem type. The verdict lists the worst parameters first.
+The verdict has three parts, so that no advice is repeated for every parameter (changed from one paragraph of per-parameter sentences on Dec 13):
 
-- R-hat high: "The chains for `X` landed in different places (R-hat 1.12), so they have not found the same answer. Try more iterations, starting points closer together, or check whether the target has more than one mode." See it happen: Bimodal distribution, step size 0.05, starting point −3. See the fix: the same with step size 4.
-- ESS low: "Your N draws of `X` carry as much information about its mean as about M independent draws, because each draw mostly repeats the one before. Run more iterations; thinning does not help." Left out when M ≥ N: HMC draws can be anti-correlated, so ESS can exceed the number of draws, and an ESS below 400 with M ≥ N means fewer than 400 draws in total, which always triggers the too-short problem; its sentence already says to run longer. The parameter keeps its status in the table. See it happen: Standard normal, step size 0.2. See the fix: the same with step size 2.4.
-- Too short: "Only N draws per chain, too few to trust any diagnostic. Run longer." See it happen: Drug trial, 100 iterations. See the fix: the same with 5,000 iterations.
-- All green: "All parameters look fine: the chains agree (R-hat below 1.01) and each has at least 400 effective draws."
+1. **One line about the whole file**:
+   - Too short: "Only N draws per chain, too few to trust any diagnostic."
+   - All green: "All parameters look fine: the chains agree (R-hat below 1.01) and each has at least 400 effective draws." (Nothing else follows.)
+   - Otherwise: "K of P parameters have problems." (or "`X` has problems." when the file has one parameter).
+2. **By parameter**: one list item per parameter with a problem, worst first, with its status colour and what is wrong with it, filled in with numbers. At most 6 items, then "N more parameters also have problems; see the table." and "The other N parameters look fine.":
+   - R-hat high: "The chains landed in different places (R-hat 1.12), so they have not found the same answer."
+   - ESS low: "Its N draws carry as much information about its mean as about M independent draws." Left out when M ≥ N: HMC draws can be anti-correlated, so ESS can exceed the number of draws, and an ESS below 400 with M ≥ N means fewer than 400 draws in total, which always triggers the too-short problem.
+   - A parameter whose only problem is the short run: "Nothing beyond the short run."
+3. **What to do**: once per kind of problem found, each with "See it happen" and "See the fix":
+   - Too few draws: "run longer, so each chain has at least 500 draws." See it happen: Drug trial, 100 iterations. See the fix: the same with 5,000 iterations.
+   - Chains disagree: "try more iterations, starting points closer together, or check whether the target has more than one mode." See it happen: Bimodal distribution, step size 0.05, starting point −3. See the fix: the same with step size 4.
+   - Slow mixing: "each draw mostly repeats the one before. Run more iterations; thinning does not help." See it happen: Standard normal, step size 0.2. See the fix: the same with step size 2.4.
 
-"See it happen" and "See the fix" switch to the Explorer tab and set the preset, step size, starting point and iterations. The user then presses Run. The verdict names the kind of failure in words (chains disagree, possibly more than one mode; slow mixing; too few draws), not only which threshold was crossed.
+R-hat is shown as the symbol R̂ in the app. "See it happen" and "See the fix" switch to the Explorer tab and set the preset, step size, starting point and iterations. The user then presses Run. The verdict names the kind of failure in words (chains disagree, possibly more than one mode; slow mixing; too few draws), not only which threshold was crossed.
 
 #### Plots for the selected parameter
 
