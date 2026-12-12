@@ -64,6 +64,10 @@ ui <- page_sidebar(
   ),
   layout_columns(
     col_widths = c(6, 6, 6, 6),
+    # Rows as tall as their cards, so the grid never ends above its content
+    # and the playback card below never overlaps it.
+    row_heights = "auto",
+    fill = FALSE,
     card(card_header("Walk"), plotOutput("walk_plot", height = "260px"),
          textOutput("walk_readout")),
     card(card_header("Trace"), plotOutput("trace_plot", height = "290px")),
@@ -71,7 +75,10 @@ ui <- page_sidebar(
     card(card_header("Diagnostics"), uiOutput("diagnostics_text"),
          plotOutput("diagnostics_plot", height = "210px"))
   ),
+  # mt-3: the panel grid has no bottom margin, so space the playback card
+  # from it explicitly.
   card(
+    class = "mt-3",
     sliderInput("viewed_iteration", "Iteration", min = 1,
                 max = default_iterations, value = 1,
                 step = ceiling(default_iterations / 150), width = "100%",
