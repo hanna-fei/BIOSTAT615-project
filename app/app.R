@@ -1,4 +1,4 @@
-# Metropolis-Hastings Explorer.
+# Metropolis-Hastings Explorer and Chain Doctor.
 # The UI and server only collect inputs, call the plain R functions that
 # Shiny auto-sources from app/R/ (the same files the tests load), and draw.
 
@@ -8,6 +8,15 @@ library(bslib)
 presets <- c("Drug trial", "Standard normal", "Bimodal distribution")
 default_preset <- "Drug trial"
 default_iterations <- 5000
+log_step_range <- c(-2, log10(5))
+
+example_files <- c(
+  "Healthy" = "examples/healthy.csv",
+  "Chains disagree" = "examples/chains_disagree.csv",
+  "Sticky" = "examples/sticky.csv",
+  "Too short" = "examples/too_short.csv"
+)
+status_colours <- c(green = "#1a9850", yellow = "#e6a700", red = "#d73027")
 
 # Small browser-side helpers: enable/disable the Run button, and pause
 # playback (click the slider's play button only while it is playing).
@@ -22,21 +31,33 @@ browser_helpers <- tags$script(HTML("
   });
 "))
 
-# The step-size slider works on log10(s); its own value labels are hidden and
-# the actual step size is printed underneath instead.
-step_size_css <- tags$style(HTML("
+# The step-size slider works on log10(s). Its own value labels are hidden;
+# the actual step size is printed underneath, with step-size labels at their
+# log-scale positions (ion.rangeSlider's track is inset by half a handle).
+page_css <- tags$style(HTML("
   .step-size-slider .irs-single, .step-size-slider .irs-min,
   .step-size-slider .irs-max { display: none; }
   .step-size-slider .form-group { margin-bottom: 0; }
+  .step-size-ticks { position: relative; height: 1.1em; margin: 0.2rem 8px 0.4rem;
+                     font-size: 0.75rem; color: #6c757d; }
+  .step-size-ticks span { position: absolute; transform: translateX(-50%); }
   .run-message { color: #b02a37; }
+  .status-dot { display: inline-block; width: 0.7em; height: 0.7em;
+                border-radius: 50%; margin-right: 0.35em; }
+  .verdict p { margin-bottom: 0.5rem; }
+  .doctor-notes { color: #6c757d; font-size: 0.9rem; }
 "))
 
-ui <- page_sidebar(
-  title = "Metropolis-Hastings Explorer",
-  # Not fillable: each plot keeps its own height and the page scrolls,
-  # instead of every card being squeezed into the window height.
+step_size_ticks <- function(values = c(0.01, 0.1, 1, 5)) {
+  left <- (log10(values) - log_step_range[1]) / diff(log_step_range) * 100
+  div(class = "step-size-ticks",
+      lapply(seq_along(values), function(i) {
+        span(style = sprintf("left: %.1f%%;", left[i]), format(values[i]))
+      }))
+}
+
+explorer_tab <- layout_sidebar(
   fillable = FALSE,
-  tags$head(browser_helpers, step_size_css),
   sidebar = sidebar(
     width = 280,
     selectInput("preset", "Preset", choices = presets, selected = default_preset),
@@ -49,8 +70,9 @@ ui <- page_sidebar(
     ),
     div(
       class = "step-size-slider",
-      sliderInput("log_step_size", "Step size", min = -2, max = log10(5),
-                  value = -1, step = 0.001, ticks = FALSE),
+      sliderInput("log_step_size", "Step size", min = log_step_range[1],
+                  max = log_step_range[2], value = -1, step = 0.001, ticks = FALSE),
+      step_size_ticks(),
       textOutput("step_size_text")
     ),
     numericInput("start", "Starting point", value = 0.5, step = 0.1),
@@ -86,7 +108,39 @@ ui <- page_sidebar(
   )
 )
 
+chain_doctor_tab <- layout_sidebar(
+  fillable = FALSE,
+  sidebar = sidebar(
+    width = 280,
+    radioButtons("example_file", "Example file", choices = names(example_files),
+                 selected = "Healthy"),
+    fileInput("draws_file", "Or upload a draws file (CSV)", accept = ".csv"),
+    p(class = "doctor-notes",
+      "From brms, rstanarm or cmdstanr:", br(),
+      code('write.csv(posterior::as_draws_df(fit), "draws.csv", row.names = FALSE)'))
+  ),
+  card(card_header("Verdict"), uiOutput("verdict")),
+  card(class = "mt-3", card_header("Parameters"), uiOutput("parameter_table")),
+  card(
+    class = "mt-3",
+    card_header("Trace by chain"),
+    selectInput("trace_parameter", NULL, choices = NULL),
+    plotOutput("chain_trace_plot", height = "300px")
+  )
+)
+
+ui <- page_navbar(
+  title = "Metropolis-Hastings Explorer",
+  id = "tabs",
+  fillable = FALSE,
+  header = tags$head(browser_helpers, page_css),
+  nav_panel("Explorer", explorer_tab),
+  nav_panel("Chain Doctor", chain_doctor_tab)
+)
+
 server <- function(input, output, session) {
+  # ---- Explorer -------------------------------------------------------------
+
   # The step size actually used, rounded to the three significant figures
   # shown under the slider.
   step_size <- reactive(signif(10^input$log_step_size, 3))
@@ -154,6 +208,111 @@ server <- function(input, output, session) {
     lapply(diagnostics_lines(summary(), target_of_run(run())), div)
   })
   output$diagnostics_plot <- renderPlot(plot_diagnostics(summary()))
+
+  # ---- Chain Doctor ---------------------------------------------------------
+
+  # The draws file being diagnosed: the chosen example, or the last upload.
+  draws_path <- reactiveVal(example_files[["Healthy"]])
+  observeEvent(input$example_file, draws_path(example_files[[input$example_file]]))
+  observeEvent(input$draws_file, draws_path(input$draws_file$datapath))
+
+  draws <- reactive(read_draws(draws_path()))
+  diagnosis <- reactive({
+    req(is.null(draws()$error))
+    diagnose_chains(draws())
+  })
+
+  observeEvent(diagnosis(), {
+    worst_first <- diagnosis()$parameter[parameter_severity(diagnosis())]
+    updateSelectInput(session, "trace_parameter", choices = worst_first,
+                      selected = worst_first[1])
+  })
+
+  output$verdict <- renderUI({
+    if (!is.null(draws()$error)) {
+      return(p(class = "run-message", draws()$error))
+    }
+    sentences <- write_verdict(diagnosis())
+    tagList(
+      div(class = "verdict", p(lapply(sentences, sentence_with_code))),
+      if (length(draws()$notes) > 0) {
+        div(class = "doctor-notes", lapply(draws()$notes, p))
+      }
+    )
+  })
+
+  output$parameter_table <- renderUI({
+    req(is.null(draws()$error))
+    parameter_table(diagnosis())
+  })
+
+  output$chain_trace_plot <- renderPlot({
+    req(is.null(draws()$error), input$trace_parameter %in% names(draws()$draws))
+    plot_chain_trace(draws()$draws[[input$trace_parameter]], draws()$chain,
+                     input$trace_parameter)
+  })
+
+  # "See it happen" / "See the fix": load the Explorer settings for a problem
+  # and switch to the Explorer. The user then presses Run.
+  observeEvent(input$explorer_example, {
+    request <- input$explorer_example
+    settings <- explorer_examples[[request$problem]][[if (isTRUE(request$fix)) "fix" else "happen"]]
+    updateSelectInput(session, "preset", selected = settings$preset)
+    if (settings$preset == "Drug trial") {
+      updateNumericInput(session, "k", value = 14)
+      updateNumericInput(session, "n", value = 20)
+    }
+    updateSliderInput(session, "log_step_size", value = log10(settings$step_size))
+    updateNumericInput(session, "start", value = settings$start)
+    updateNumericInput(session, "iterations", value = settings$iterations)
+    nav_select("tabs", "Explorer")
+  })
+}
+
+# One verdict sentence, with `parameter` names shown as code.
+sentence_with_code <- function(sentence) {
+  pieces <- strsplit(sentence, "`", fixed = TRUE)[[1]]
+  tagList(lapply(seq_along(pieces), function(i) {
+    if (i %% 2 == 0) code(pieces[i]) else pieces[i]
+  }), " ")
+}
+
+# A link that loads an Explorer example for a problem.
+explorer_link <- function(problem, fix, label) {
+  tags$a(href = "#", label,
+         onclick = sprintf(
+           "Shiny.setInputValue('explorer_example', {problem: '%s', fix: %s}, {priority: 'event'}); return false;",
+           problem, if (fix) "true" else "false"))
+}
+
+# The parameter table: mean, SD, R-hat, ESS, status, and for a yellow or red
+# status, links to see the problem happen and to see the fix in the Explorer.
+parameter_table <- function(diagnosis) {
+  dash <- "—"
+  rows <- lapply(parameter_severity(diagnosis), function(i) {
+    row <- diagnosis[i, ]
+    problem <- main_problem(row)
+    tags$tr(
+      tags$td(code(row$parameter)),
+      tags$td(format(signif(row$mean, 3))),
+      tags$td(format(signif(row$sd, 3))),
+      tags$td(if (is.na(row$rhat)) dash else sprintf("%.3f", row$rhat)),
+      tags$td(if (is.na(row$ess)) dash else format(round(row$ess), big.mark = ",")),
+      tags$td(span(class = "status-dot",
+                   style = sprintf("background: %s;", status_colours[[row$status]])),
+              row$status),
+      tags$td(if (!is.na(problem)) {
+        tagList(explorer_link(problem, FALSE, "See it happen"), " · ",
+                explorer_link(problem, TRUE, "See the fix"))
+      })
+    )
+  })
+  tags$table(
+    class = "table table-sm",
+    tags$thead(tags$tr(lapply(c("Parameter", "Mean", "SD", "R-hat", "ESS", "Status", ""),
+                              tags$th))),
+    tags$tbody(rows)
+  )
 }
 
 shinyApp(ui, server)

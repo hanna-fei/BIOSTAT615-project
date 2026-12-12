@@ -214,7 +214,7 @@ The app calls `summarise_chain` on every playback frame with `upto` = the viewed
 
 ### Controls
 
-- The step-size slider is a `sliderInput` over log₁₀(s) from −2 to log₁₀(5) ≈ 0.699, with its own value label hidden. The text "s = …" (three significant figures) is printed under it, and the server uses 10^value rounded to the same three significant figures, so the step size used is exactly the one shown (for example 0.05, 2.4 and 4 for the Chain Doctor settings).
+- The step-size slider is a `sliderInput` over log₁₀(s) from −2 to log₁₀(5) ≈ 0.699, with its own value labels hidden. Step-size labels 0.01, 0.1, 1 and 5 are shown under the track at their log-scale positions. The text "s = …" (three significant figures) is printed under it, and the server uses 10^value rounded to the same three significant figures, so the step size used is exactly the one shown (for example 0.05, 2.4 and 4 for the Chain Doctor settings).
 - The k and n inputs are shown only for the Drug trial.
 - Changing the preset resets the starting point to that preset's default. It does not change the step size, iterations or seed.
 - Changing iterations resets the burn-in to 10% of iterations, rounded.
@@ -277,6 +277,8 @@ Fixed sentences, filled in with numbers, one per problem type. The verdict lists
 | Too short | Drug trial, step size 0.25, 4 chains × 100 |
 
 A Python re-implementation during planning gave: Healthy R-hat 1.006 and ESS about 1,750; Chains disagree R-hat 6.7 and ESS 36; Sticky R-hat 1.03 and ESS 87; Too short ESS 98. Chains sticky enough for a red ESS also push R-hat above 1.01, so Sticky is not expected to have a green R-hat. Re-check these numbers in R after generating the files.
+
+Re-checked in R (Dec 12): Healthy R-hat 1.003, ESS 1,745 (all green); Chains disagree R-hat 5.49, ESS 26; Sticky R-hat 1.038, ESS 97; Too short R-hat 1.050, ESS 81, 100 draws per chain. R-hat matches `posterior::rhat_basic()` exactly on all four. With 4 chains, R-hat² ≈ 1 + 8 / ESS, so a Sticky ESS just under 100 puts R-hat at the 1.05 boundary: at step size 0.2 only 15 of 40 seed sets gave red ESS with R-hat no worse than yellow. The Sticky seeds are therefore chosen, not fixed in advance: `make_examples.R` tries seed bases 300, 310, 320, … in order and keeps the first that shows slow mixing (370), and says so in a comment. The Sticky test then checks that the committed file still shows its problem.
 
 ### Design for multiple chains
 
