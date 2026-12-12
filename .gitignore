@@ -27,3 +27,6 @@ homework/**/hw*.html
 
 # data
 homework/**/data/
+
+# Rendered copy of SPEC.md
+SPEC.html
