@@ -94,7 +94,7 @@ For the Drug trial with 14 successes in 20 patients and a flat prior, the target
 39. As a classmate, I want the estimate (the mean after burn-in) shown next to the true mean, for example "Estimated mean: 0.671 | True mean: 0.682 (15/22)", so that I can see whether the sampler got the right answer.
 40. As a classmate, I want an autocorrelation plot for lags 0 to 50 of the chain after burn-in, so that I can see why a small step size gives a low ESS.
 41. As a classmate, I want ESS, the estimate and the autocorrelation plot to show "—" when fewer than about 20 iterations are kept after burn-in, so that I am not shown numbers that mean nothing.
-42. As a classmate, I want the message "Chain never moved: every proposal rejected" when that happens, so that a degenerate chain is explained rather than producing errors.
+42. As a classmate, I want the message "Chain never moved" when the chain after burn-in never changes, so that a degenerate chain is explained rather than producing errors.
 
 ### Burn-in
 
@@ -157,7 +157,7 @@ The sampler and the statistics are plain R functions with no Shiny code. Shiny a
 
 - **Targets**: for each preset, the log target (up to a constant), the true curve (exact normalized density), the true mean, the default starting point, the plotting range, and the support check. Drug trial: log f(p) = k log p + (n − k) log(1 − p) on (0, 1), true curve Beta(k + 1, n − k + 1), true mean (k + 1)/(n + 2). Standard normal: log f(x) = −x²/2, true curve N(0, 1), true mean 0. Bimodal: log of 0.3 φ(x + 3) + 0.7 φ(x − 3), computed stably, true mean 0.3 × (−3) + 0.7 × 3 = 1.2.
 - **Sampler**: one function, `run_chain(preset, k, n, step_size, start, iterations, seed)`, returning a Run.
-- **Diagnostics**: one function, `summarise_chain(chain, burn_in, upto)`, returning the diagnostics.
+- **Diagnostics**: one function, `summarise_chain(chain, burn_in = 0, upto = length(chain))`, returning the diagnostics.
 - **Plots**: one base-graphics function per panel, each taking the Run (or its summary) and the viewed iteration.
 - **Chain Doctor** (also plain R, no Shiny): `read_draws(path)` and `diagnose_chains(draws)`, described under **Chain Doctor** below.
 
@@ -185,15 +185,16 @@ The chain is the `position` column. Settings (preset, k, n, step size, start, it
 
 ### Diagnostics (output of `summarise_chain`)
 
-`summarise_chain(chain, burn_in, upto)` takes a plain numeric vector (not a Run), so it can be tested on any chain. It considers iterations 1..upto and returns:
+`summarise_chain(chain, burn_in = 0, upto = length(chain))` takes a plain numeric vector (not a Run), so it can be tested on any chain. The defaults summarise a whole chain with no burn-in, so Chain Doctor gets one chain's ESS from `summarise_chain(chain)$ess`. It considers iterations 1..upto and returns:
 
 - `acceptance_rate`: the fraction of iterations 2..upto whose position differs from the previous one, counted over all iterations including burn-in. Proposals are continuous, so a position changes exactly when its proposal was accepted. This definition works on any plain chain. It differs from the mean of a Run's `accepted` column only in leaving out iteration 1.
 - `kept`: the number of iterations after burn-in up to `upto` (max(0, upto − burn_in)).
 - `estimate`: the mean of the kept iterations.
 - `acf`: autocorrelations of the kept iterations for lags 0 to 50.
 - `ess`: kept ÷ (1 + 2 Σ ρ_k), where the sum uses Geyer's initial positive sequence: sum consecutive pairs ρ_{2m} + ρ_{2m+1}, stopping at the first pair that is not positive. Autocorrelations for this sum are computed to as many lags as the rule needs, not just 50. Base R only.
+- `never_moved`: `TRUE` when at least 20 iterations are kept and they all have the same value, otherwise `FALSE`.
 - When `kept` < 20, `estimate`, `ess` and `acf` are `NA` and the UI shows "—".
-- When the kept iterations have zero variance (the chain never moved), `ess` and `acf` are `NA` and the UI shows "Chain never moved: every proposal rejected".
+- When `never_moved` is `TRUE`, `ess` and `acf` are `NA` and the UI shows "Chain never moved". (The chain may still have moved during burn-in, so the message does not claim that every proposal was rejected.)
 
 The app calls `summarise_chain` on every playback frame with `upto` = the viewed iteration, so it must stay fast: a few milliseconds in native R for a 20,000-iteration chain.
 
@@ -290,7 +291,7 @@ Tests check external behaviour through the two seams, `run_chain()` and `summari
 ### Seams
 
 - **`run_chain(preset, k, n, step_size, start, iterations, seed)`**: test layers 1 to 4.
-- **`summarise_chain(chain, burn_in, upto)`**: test layer 5, plus the edge cases.
+- **`summarise_chain(chain, burn_in = 0, upto = length(chain))`**: test layer 5, plus the edge cases.
 - **`read_draws(path)`** and **`diagnose_chains(draws)`**: the Chain Doctor tests below.
 - The plots and the Shiny UI have no automated tests. They are covered by the manual deployment checklist.
 
@@ -313,9 +314,13 @@ Tests check external behaviour through the two seams, `run_chain()` and `summari
 ### Edge cases
 
 - `kept` < 20 gives `NA` for the estimate, ESS and acf.
-- A constant chain gives `NA` for ESS and acf, with no warnings or errors.
+- A constant chain gives `NA` for ESS and acf, with no warnings or errors, and `never_moved == TRUE`.
+- A chain that moves during burn-in and then stays constant has `never_moved == TRUE`.
 - `upto` ≤ `burn_in` gives `kept == 0`.
 - The acceptance rate from position changes equals the mean of the Run's `accepted` column over iterations 2..upto.
+- The defaults give the same result as `burn_in = 0, upto = length(chain)`.
+
+The edge-case tests are written together with `summarise_chain` (Saturday morning), because the Explorer panels are built on it; test layer 5 follows on Sunday.
 
 ### Chain Doctor tests
 
@@ -362,7 +367,7 @@ Final submission is Thu Dec 17, 3:30 PM ET. The owner's target is to finish ever
 
 | When (ET) | Milestone |
 |---|---|
-| Sat Dec 12, 9:00 AM to 12:00 PM | Standard normal and Bimodal targets, `summarise_chain`, test layers 1 to 3. |
+| Sat Dec 12, 9:00 AM to 12:00 PM | Standard normal and Bimodal targets, `summarise_chain` with its edge-case tests, test layers 1 to 3. |
 | Sat Dec 12, 12:00 to 1:00 PM | First Shinylive deployment to GitHub Pages with one preset playing back, plus the seed-42 check against native R. |
 | Sat Dec 12, 2:00 to 4:00 PM | All four Explorer panels, playback with the trail, burn-in and the estimate. Deploy again. |
 | Sat Dec 12, 4:00 to 8:00 PM | Chain Doctor: example files, `read_draws`, `diagnose_chains`, the table, the verdict and the trace plot. Deploy again. |

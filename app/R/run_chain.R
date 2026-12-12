@@ -13,12 +13,12 @@
 run_chain <- function(preset, k = NULL, n = NULL, step_size, start,
                       iterations, seed) {
   target <- get_target(preset, k, n)
-  log_f <- target$log_target
+  log_target <- target$log_target
 
   # The starting point must have log f > -Inf. Then log f(x) is always finite,
   # so log_r is either finite or -Inf (never -Inf - -Inf = NaN).
-  log_f_current <- log_f(start)
-  if (!is.finite(log_f_current)) {
+  log_target_current <- log_target(start)
+  if (!is.finite(log_target_current)) {
     stop(target$support_message, call. = FALSE)
   }
 
@@ -34,23 +34,23 @@ run_chain <- function(preset, k = NULL, n = NULL, step_size, start,
   set.seed(seed)
   x <- start
   for (i in seq_len(iterations)) {
-    x_new <- x + stats::rnorm(1, mean = 0, sd = step_size)
+    x_proposal <- x + stats::rnorm(1, mean = 0, sd = step_size)
     u <- stats::runif(1)
 
-    log_f_new <- log_f(x_new)
-    log_r_i <- log_f_new - log_f_current
+    log_target_proposal <- log_target(x_proposal)
+    log_r_i <- log_target_proposal - log_target_current
     log_u_i <- log(u)
     accept <- log_u_i < log_r_i
 
     current[i] <- x
-    proposal[i] <- x_new
+    proposal[i] <- x_proposal
     log_r[i] <- log_r_i
     log_u[i] <- log_u_i
     accepted[i] <- accept
 
     if (accept) {
-      x <- x_new
-      log_f_current <- log_f_new
+      x <- x_proposal
+      log_target_current <- log_target_proposal
     }
     position[i] <- x
   }
@@ -65,9 +65,11 @@ run_chain <- function(preset, k = NULL, n = NULL, step_size, start,
     position = position
   )
 
+  # k and n are always stored, as NA for presets that do not use them. An
+  # absent "n" attribute would make attr(run, "n") partially match "names".
   attr(run, "preset") <- preset
-  attr(run, "k") <- k
-  attr(run, "n") <- n
+  attr(run, "k") <- if (is.null(k)) NA else k
+  attr(run, "n") <- if (is.null(n)) NA else n
   attr(run, "step_size") <- step_size
   attr(run, "start") <- start
   attr(run, "iterations") <- iterations
