@@ -1,6 +1,6 @@
-# Metropolis-Hastings Explorer
+# Metropolis-Hastings Explorer and Chain Doctor
 
-An interactive teaching app that runs a Metropolis-Hastings sampler step by step, to show why tuning the step size matters.
+An interactive teaching app that runs a Metropolis-Hastings sampler step by step, to show why tuning the step size matters, plus a Chain Doctor tab that checks a user's own MCMC draws.
 
 ## Sampler
 
@@ -89,3 +89,25 @@ _Avoid_: Binomial preset, Beta example
 **Bimodal distribution**:
 The preset whose target is a 30/70 mixture of Normal(−3, 1) and Normal(3, 1); it shows a small step size getting stuck in one mode.
 _Avoid_: Mixture preset, two-humped target
+
+## Chain Doctor
+
+**Draws file**:
+The CSV a user uploads to Chain Doctor, one row per draw, one column per parameter, plus an optional `.chain` column.
+_Avoid_: Samples file, output, fit
+
+**Parameter**:
+One numeric column of a draws file.
+_Avoid_: Variable, column (in UI text)
+
+**R-hat**:
+Split R-hat, comparing the variance between and within half-chains; near 1 when the chains agree.
+_Avoid_: Rhat, PSRF, Gelman-Rubin
+
+**Status**:
+Green, yellow or red for one parameter, the worst of its checks.
+_Avoid_: Grade, flag, health
+
+**Verdict**:
+The plain-language paragraph summarising every problem found in a draws file.
+_Avoid_: Summary, report, diagnosis
