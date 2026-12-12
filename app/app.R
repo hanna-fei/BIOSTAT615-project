@@ -18,18 +18,19 @@ example_files <- c(
 )
 status_colours <- c(green = "#1a9850", yellow = "#e6a700", red = "#d73027")
 
+# The draws file choices: the examples, then the user's upload ("upload"),
+# labelled with its file name once there is one.
+draws_choice_values <- c(names(example_files), "upload")
+draws_choice_names <- function(uploaded_name = NULL) {
+  c(names(example_files),
+    if (is.null(uploaded_name)) "Your file" else paste0("Your file (", uploaded_name, ")"))
+}
+
 # Small browser-side helpers: enable/disable the Run button, and pause
 # playback (click the slider's play button only while it is playing).
 browser_helpers <- tags$script(HTML("
   Shiny.addCustomMessageHandler('set-disabled', function(m) {
     document.getElementById(m.id).disabled = m.disabled;
-  });
-  Shiny.addCustomMessageHandler('clear-upload', function(m) {
-    var input = document.getElementById(m.id);
-    if (!input) return;
-    input.value = '';
-    $(input).closest('.input-group').find('input[type=text]').val('');
-    $('#' + m.id + '_progress').css('visibility', 'hidden');
   });
   Shiny.addCustomMessageHandler('pause-playback', function(m) {
     if ($('#' + m.id).data('animTimer')) {
@@ -126,9 +127,9 @@ chain_doctor_tab <- layout_sidebar(
   fillable = FALSE,
   sidebar = sidebar(
     width = 280,
-    radioButtons("example_file", "Example file", choices = names(example_files),
-                 selected = "Healthy"),
-    fileInput("draws_file", "Or upload a draws file (CSV)", accept = ".csv"),
+    radioButtons("draws_choice", "Draws file", choiceNames = draws_choice_names(),
+                 choiceValues = draws_choice_values, selected = "Healthy"),
+    fileInput("draws_file", "Upload your draws file (CSV)", accept = ".csv"),
     p(class = "doctor-notes",
       "From brms, rstanarm or cmdstanr:", br(),
       code('write.csv(posterior::as_draws_df(fit), "draws.csv", row.names = FALSE)'))
@@ -225,21 +226,25 @@ server <- function(input, output, session) {
 
   # ---- Chain Doctor ---------------------------------------------------------
 
-  # The draws file being diagnosed: the chosen example, or the last upload.
-  draws_path <- reactiveVal(example_files[["Healthy"]])
-  # Whichever was chosen last is shown, and the other control is cleared so
-  # it never looks selected. (Clearing the example to NULL does not re-fire
-  # its observer; clearing the upload lets the same file be uploaded again.)
-  observeEvent(input$example_file, {
-    draws_path(example_files[[input$example_file]])
-    session$sendCustomMessage("clear-upload", list(id = "draws_file"))
-  })
+  # The draws file being diagnosed is whichever choice is selected: one of
+  # the examples, or "Your file". An upload is kept for the whole visit, so
+  # the user can switch between it and the examples; uploading selects it
+  # and puts the file name in its label.
+  uploaded_file <- reactiveVal(NULL)
   observeEvent(input$draws_file, {
-    draws_path(input$draws_file$datapath)
-    updateRadioButtons(session, "example_file", selected = character(0))
+    uploaded_file(input$draws_file)
+    updateRadioButtons(session, "draws_choice",
+                       choiceNames = draws_choice_names(input$draws_file$name),
+                       choiceValues = draws_choice_values, selected = "upload")
   })
+  waiting_for_upload <- reactive(identical(input$draws_choice, "upload") && is.null(uploaded_file()))
 
-  draws <- reactive(read_draws(draws_path()))
+  draws <- reactive({
+    req(input$draws_choice, !waiting_for_upload())
+    path <- if (input$draws_choice == "upload") uploaded_file()$datapath else
+      example_files[[input$draws_choice]]
+    read_draws(path)
+  })
   diagnosis <- reactive({
     req(is.null(draws()$error))
     diagnose_chains(draws())
@@ -252,6 +257,9 @@ server <- function(input, output, session) {
   })
 
   output$verdict <- renderUI({
+    if (waiting_for_upload()) {
+      return(p(class = "doctor-notes", "Upload a draws file (CSV) below to see its diagnosis."))
+    }
     if (!is.null(draws()$error)) {
       return(p(class = "run-message", draws()$error))
     }
