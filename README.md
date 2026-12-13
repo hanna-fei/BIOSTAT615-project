@@ -6,8 +6,6 @@
 
 An R Shiny app that runs entirely in your browser (Shinylive and webR, hosted on GitHub Pages), so there is nothing to install. The first visit takes about 10 seconds while R and its packages download; a loading message shows in the meantime.
 
-BIOSTAT 615 final project, Track A (interactive web app).
-
 It has two tabs:
 
 - **Explorer** shows why the **step size** decides whether a Metropolis-Hastings sampler works. You watch every proposal being accepted or rejected, and see the acceptance rate, ESS and estimate respond when the step size is too small, too large or about right.
@@ -59,19 +57,19 @@ The four example files are built with this project's own sampler (`data-raw/make
 
 ## How this compares with existing tools
 
-| Tool | What it does | This project |
-|---|---|---|
-| [MCMC Visualizer](https://www.bayes-thinking-lab.uni-osnabrueck.de/en/MCMC_Visualizer.html) (Bayes Thinking Lab, Osnabrück) | Animates one random-walk chain on fixed targets, with a trace plot and acceptance rate | Shows the r and u behind every accept/reject decision; ESS, autocorrelation and the estimate against the exact answer, updating as you play; a two-mode target that gives a confidently wrong answer; rewinding to any iteration; a tested sampler |
-| ShinyStan, bayesplot | Diagnostic plots and summaries for Stan fits, which assume you already know how to read R̂ and ESS | Chain Doctor explains in words what failed and what to change |
-| [MetricGate R-hat and ESS calculator](https://metricgate.com/calculator/bayesian-rhat-ess-diagnostics) | Upload draws online for R-hat, ESS and a pass/fail verdict | Chain Doctor names the kind of failure, gives a concrete fix, and reproduces both the failure and the fix in the Explorer |
+- Current tools exist that animate random-walk chain on fixed targets with a trace plot and acceptance rate, have upload draws online for R-hat, ESS and a pass/fail verdict. The Explorer shows the r and u behind every accept/reject decision; ESS, autocorrelation and the estimate against the exact answer, updating as you play; a two-mode target that gives a confidently wrong answer; rewinding to any iteration; a tested sampler.
+
+- ShinyStan and bayesplot provide diagnostic plots and summaries for Stan fits, which assume you already know how to read R̂ and ESS. Chain Doctor explains what failed and what needs to change to fix it.
+
+- R-hat and ESS calculators exist for uploaded draws. Chain Doctor names the kind of failure, gives a concrete fix, and reproduces both the failure and the fix in the Explorer.
 
 ## How it works
 
-- **Sampler** (`run_chain`): random-walk Metropolis-Hastings with a Normal(0, step size) proposal. The proposal is symmetric, so r = f(x′)/f(x). Everything is compared on the log scale (accept when log u < log r) to avoid underflow; a proposal outside the target's support has r = 0 and is always rejected. After one `set.seed`, each iteration draws exactly one Normal and then one Uniform, so the same seed gives the same Run in native R and in the browser. (Checked: the deployed app matches native R for seed 42.)
-- **Whole chain up front** (ADR 0001): pressing Run computes every iteration at once (about 50 ms for 20,000 in native R); the slider then plays it back, which allows rewinding.
+- **Sampler** (`run_chain`): random-walk Metropolis-Hastings with a Normal(0, step size) proposal. The proposal is symmetric, so r = f(x′)/f(x). Everything is compared on the log scale (accept when log u < log r) to avoid underflow; a proposal outside the target's support has r = 0 and is always rejected. After one `set.seed`, each iteration draws exactly one Normal and then one Uniform, so the same seed gives the same Run in native R and in the browser.
+- **Whole chain up front**: pressing Run computes every iteration at once (about 50 ms for 20,000 in native R); the slider then plays it back, which allows rewinding.
 - **Explorer ESS** (`summarise_chain`): kept iterations ÷ (−1 + 2 Σ Γ_m), with the autocorrelations paired as Γ_m = ρ_2m + ρ_2m+1 and summed up to the first pair that is not positive (Geyer's initial positive sequence), computed with an FFT so it stays fast on every playback frame.
 - **Chain Doctor R̂ and ESS**: split R̂ (Gelman et al., *Bayesian Data Analysis*, 3rd ed., ch. 11). ESS is the multi-chain version from the same chapter: the half-chains' autocovariances are combined, so chains that disagree lower it, and the sum is truncated with the same Geyer code as the Explorer. Both are the basic, not rank-normalized, versions, so they are simpler than Stan's current R̂ and ESS; they match `posterior::rhat_basic()` and `posterior::ess_basic()` on the example files.
-- **Base R graphics only** (ADR 0002): in native R the four panels draw in about 10 ms per frame with base graphics against about 270 ms with ggplot2, and ggplot2 would add 13.7 MB to the first page load. The app loads only `shiny` and `bslib`.
+- **Base R graphics only**: in native R the four panels draw in about 10 ms per frame with base graphics against about 270 ms with ggplot2, and ggplot2 would add 13.7 MB to the first page load. The app loads only `shiny` and `bslib`.
 
 The full design, including every decision and its reason, is in [SPEC.md](SPEC.md); the vocabulary is in [GLOSSARY.md](GLOSSARY.md); the two architecture decisions are in [docs/adr/](docs/adr/).
 
@@ -128,4 +126,23 @@ sample-draws/       draws files from real rstanarm fits, for trying the upload
 
 - One chain at a time in the Explorer, one-dimensional targets only, and only the Normal random-walk proposal.
 - Chain Doctor's R̂ and ESS are the basic versions, not Stan's rank-normalized ones, and it reads at most 50 parameters from a file.
-- A table of past Runs (the Run log in SPEC.md) was planned but not built.
+
+## License
+
+This project's code and files are released under the [MIT License](LICENSE).
+
+No third-party code is copied into this repository. The app uses these packages as dependencies, under their own licenses:
+
+| Package | Used by | License |
+|---|---|---|
+| [shiny](https://cran.r-project.org/package=shiny) | the app | GPL-3 |
+| [bslib](https://cran.r-project.org/package=bslib) | the app | MIT |
+| [shinylive](https://cran.r-project.org/package=shinylive) | the deployment workflow | MIT |
+| [testthat](https://cran.r-project.org/package=testthat) | the tests | MIT |
+| [coda](https://cran.r-project.org/package=coda) | the tests | GPL (≥ 2) |
+| [posterior](https://cran.r-project.org/package=posterior) | the tests | BSD-3-Clause |
+| [rstanarm](https://cran.r-project.org/package=rstanarm) | `data-raw/make_sample_draws.R` only | GPL (≥ 3) |
+
+The deployed app runs in [webR](https://docs.r-wasm.org/webr/latest/), R compiled to WebAssembly, and loads shiny and bslib unmodified, each under its own license.
+
+The files in `sample-draws/` are rstanarm fits to R's built-in `mtcars` data (Henderson and Velleman, 1981, "Building multiple regression models interactively", *Biometrics* 37: 391–411; data from *Motor Trend*, 1974).

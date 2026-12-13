@@ -2,7 +2,7 @@
 
 BIOSTAT 615 final project, Track A (interactive web app). Repository: https://github.com/hanna-fei/BIOSTAT615-project (public).
 
-This document is addressed to the coding agent that will build the project. It was produced from a grilling session with the project owner. The Chain Doctor parts (marked as such) were added on Dec 11 after instructor feedback and were also confirmed by the owner. Every decision below was confirmed by the owner; where this document says "must", treat it as a requirement. The vocabulary in **Glossary** (at the end) is canonical: use those terms in code, UI labels, issues and commit messages, and avoid the listed synonyms.
+This document is addressed to the coding agent that will build the project. It was produced from a grilling session with the project owner. Every decision below was confirmed by the owner; where this document says "must", treat it as a requirement. The vocabulary in **GLOSSARY.md** is canonical: use those terms in code, UI labels, issues and commit messages, and avoid the listed synonyms.
 
 ---
 
@@ -12,7 +12,7 @@ Metropolis-Hastings is easy to state and easy to get wrong. A student can implem
 
 Static textbook figures show one finished chain at a time. They do not let a reader watch individual proposals being accepted or rejected, rewind to the moment a chain gets stuck, or change the step size and immediately see the acceptance rate, the effective sample size and the estimate move. The project owner's classmates and the course grader, who are statistically literate, need a tool that demonstrates this mechanism correctly and verifiably, not just plausibly.
 
-The instructor's feedback on the proposal was that MCMC visualizers already exist (for example https://www.bayes-thinking-lab.uni-osnabrueck.de/en/MCMC_Visualizer.html, which animates one random-walk chain on fixed targets with a trace plot and acceptance rate). The project is graded on (i) novelty or practical utility and (ii) the complexity of the workload. A visualizer alone overlaps with existing tools. Meanwhile, people who fit Bayesian models with brms or Stan get warnings such as "R-hat > 1.01" or "low ESS" and often do not know what they mean or what to do. Existing diagnostic tools (ShinyStan, bayesplot) assume the user already knows how to read them. Uploading draws online for R-hat, ESS and a pass/fail verdict already exists (MetricGate's R-hat and ESS calculator, https://metricgate.com/calculator/bayesian-rhat-ess-diagnostics), so Chain Doctor's contribution is the explanation: naming which kind of failure the chains show, giving a concrete fix, and reproducing both the failure and the fix in the Explorer.
+A visualizer alone overlaps with existing tools. Meanwhile, people who fit Bayesian models with brms or Stan get warnings such as "R-hat > 1.01" or "low ESS" and often do not know what they mean or what to do. Existing diagnostic tools (ShinyStan, bayesplot) assume the user already knows how to read them. Uploading draws online for R-hat, ESS and a pass/fail verdict already exists (MetricGate's R-hat and ESS calculator, https://metricgate.com/calculator/bayesian-rhat-ess-diagnostics), so Chain Doctor's contribution is the explanation: naming which kind of failure the chains show, giving a concrete fix, and reproducing both the failure and the fix in the Explorer.
 
 ## Solution
 
@@ -25,9 +25,8 @@ The user picks a **preset** (Drug trial, Standard normal, or Bimodal distributio
 - **Histogram**: the chain after burn-in up to the viewed iteration, with the true curve overlaid.
 - **Diagnostics**: **acceptance rate**, **ESS**, the **estimate** next to the true mean, and an autocorrelation plot.
 
-A **Run log** table below the panels records one row per Run in the current page visit, so a user can compare step sizes across Runs without a second chain on screen.
 
-The app has a second tab, **Chain Doctor**, that works on the user's own MCMC output. The user uploads a **draws file** from any sampler (brms, Stan, JAGS, or the Explorer) or picks one of four built-in example files. Chain Doctor shows one row per **parameter** with its mean, SD, **R-hat**, ESS and a green, yellow or red **status**, a plain-language **verdict** with suggested fixes, a trace plot by chain and an autocorrelation plot, and a "See it happen" link that loads an Explorer setting reproducing each problem. The Explorer teaches why chains fail; Chain Doctor tells a user whether their own chains have failed.
+The app has a second tab, **Chain Doctor**, that works on the user's own MCMC output. The user uploads a **draws file** from any sampler (brms, Stan, JAGS, or the Explorer) or picks one of four built-in example files. Chain Doctor shows one row per **parameter** with its mean, SD, **R-hat**, ESS and a green, yellow or red **status**, a plain-language **verdict** with suggested fixes, a trace plot by chain, and a "See it happen" link that loads an Explorer setting reproducing each problem. The Explorer teaches why chains fail; Chain Doctor tells a user whether their own chains have failed.
 
 For the Drug trial with 14 successes in 20 patients and a flat prior, the target is the binomial likelihood without its constant, p^14 (1 − p)^6, whose exact normalized form is Beta(15, 7) with mean 15/22 ≈ 0.682. The app shows the sampler recovering that answer, and shows how badly tuned step sizes fail to.
 
@@ -46,7 +45,7 @@ For the Drug trial with 14 successes in 20 patients and a flat prior, the target
 ### Choosing how to sample
 
 8. As a classmate, I want to set the step size on a slider from 0.01 to 5 on a log scale, so that small values like 0.01 and 0.05 are as easy to pick as large values like 1 and 5.
-9. As a classmate, I want the slider to show the actual step size ("s = 0.050") rather than its logarithm, so that I always know the value being used.
+9. As a classmate, I want the slider to show the actual step size ("s = 0.0500") rather than its logarithm, so that I always know the value being used.
 10. As a classmate, I want to set the starting point, so that I can see what happens when a chain starts far from the bulk of the target.
 11. As a classmate, I want the starting point to reset to the preset's default (Drug trial 0.5, Standard normal 0, Bimodal −3) when I change preset, so that I never carry a meaningless starting point from one preset into another.
 12. As a classmate, I want the app to refuse to Run from a starting point where the target is zero (for the Drug trial, anything outside (0, 1)), with the message "Starting point must be between 0 and 1", so that the sampler never starts in an undefined state.
@@ -103,12 +102,6 @@ For the Drug trial with 14 successes in 20 patients and a flat prior, the target
 45. As a classmate, I want the burn-in to reset to 10% of the iterations when I change the number of iterations, so that it never exceeds the chain length.
 46. As a classmate, I want burn-in iterations excluded from the histogram, estimate, ESS and autocorrelation but included in the acceptance rate, so that the summaries describe the settled chain while the acceptance rate describes the sampler's behaviour.
 
-### Run log
-
-47. As a classmate, I want each Run added as a row to a Run log (Run number, preset with k and n where relevant, step size, starting point, iterations, burn-in, seed, acceptance rate, ESS, estimate), so that I can compare step sizes across Runs.
-48. As a classmate, I want to click a Run log row to reload that Run's settings, so that I can return to an interesting Run and replay it exactly.
-49. As a classmate, I want the Run log to reset when I reload the page, so that each visit starts clean.
-50. As a grader, I want each Run log row to contain the seed, so that every result in the log can be reproduced.
 
 ### Reproducibility and correctness
 
@@ -132,12 +125,11 @@ For the Drug trial with 14 successes in 20 patients and a flat prior, the target
 62. As a researcher using brms, rstanarm or cmdstanr, I want the expected format to be what `write.csv(posterior::as_draws_df(fit), "draws.csv", row.names = FALSE)` writes, so that exporting takes one line.
 63. As a classmate, I want four built-in example files (Healthy, Chains disagree, Sticky, Too short), so that I can see every verdict without uploading anything.
 64. As a researcher, I want a table with one row per parameter (mean, SD, R-hat, ESS, status), so that I can see which parameters have problems.
-65. As a researcher, I want a one-paragraph verdict in plain language above the table, naming the worst parameters first, so that I know what is wrong without knowing the jargon.
+65. As a researcher, I want a verdict in plain language above the table, naming the worst parameters first, so that I know what is wrong without knowing the jargon.
 66. As a researcher, I want each problem to come with a suggested fix, so that I know what to change.
-67. As a researcher, I want to pick a parameter and see its trace by chain and its autocorrelation, so that I can see the problem the numbers describe.
-68. As a classmate, I want each red or yellow status to offer "See it happen", which loads an Explorer setting that produces the same problem, and "See the fix", which loads the same setting with the fix applied, so that I understand the cause and see that the fix works.
-69. As a researcher, I want a file with no `.chain` column to load as one chain, with a note that R-hat needs at least 2 chains, so that single-chain output still gets an ESS.
-70. As a researcher, I want a clear message, not a crash, for a file that is not a CSV, has no numeric columns, or has missing values.
+67. As a classmate, I want each red or yellow status parameter to offer "See it happen", which loads an Explorer setting that produces the same problem, and "See the fix", which loads the same setting with the fix applied, so that I understand the cause and see that the fix works.
+68. As a researcher, I want a file with no `.chain` column to load as one chain, with a note that R-hat needs at least 2 chains, so that single-chain output still gets an ESS.
+69. As a researcher, I want a clear message, not a crash, for a file that is not a CSV, has no numeric columns, or has missing values.
 
 ## Implementation Decisions
 
@@ -147,8 +139,8 @@ For the Drug trial with 14 successes in 20 patients and a flat prior, the target
 - The app depends only on `shiny` and `bslib`. `testthat` and `coda` are used by the tests only and must never be loaded by the app.
 - **All plots use base R graphics, not ggplot2** (see ADR 0002). Measured in native R 4.5.2 on a 5,000-iteration Run, base graphics drew the four panels in about 10 ms per frame and ggplot2 in about 267 ms; ggplot2 would also add 13.7 MB of packages to the first page load.
 - The app has two tabs (`bslib::page_navbar` or `navset_tab`): "Explorer" and "Chain Doctor".
-- The Explorer layout uses `bslib`: a sidebar of controls, a two-by-two grid of panels (walk, trace, histogram, diagnostics), the playback slider below the grid, and the Run log below that. Panels stack to one column on narrow screens.
-- On-screen text is minimal: panel titles, axis labels, and the r and u readout. No teaching captions. The audience is classmates and the grader.
+- The Explorer layout uses `bslib`: a sidebar of controls, a two-by-two grid of panels (walk, trace, histogram, diagnostics), the playback slider below the grid. Panels stack to one column on narrow screens.
+- On-screen text is minimal: panel titles, axis labels, and the r and u readout.
 - The built site is never committed. A GitHub Actions workflow runs `shinylive` export and deploys to Pages on every push to `main`. A second workflow runs the test suite on every push.
 
 ### Module structure
@@ -173,7 +165,7 @@ A data frame with one row per iteration i = 1..iterations, with columns:
 - `accepted`: logical, `log_u < log_r`
 - `position`: the chain value recorded at iteration i, which is `proposal` if accepted and `current` otherwise
 
-The chain is the `position` column. Settings (preset, k, n, step size, start, iterations, seed) are stored as attributes so the Run log and plots can read them.
+The chain is the `position` column. Settings (preset, k, n, step size, start, iterations, seed) are stored as attributes so the plots can read them.
 
 ### Sampler rules
 
@@ -200,7 +192,7 @@ The app calls `summarise_chain` on every playback frame with `upto` = the viewed
 
 ### Playback
 
-- Pressing Run computes the whole Run (ADR 0001). The cost is negligible: in native R, 20,000 iterations take about 20 to 40 ms.
+- Pressing Run computes the whole Run (ADR 0001). The cost is negligible: in native R, 20,000 iterations take about 50 ms.
 - Playback is a single `sliderInput` with `animate = TRUE`, ranging over 1..iterations. Its step is `max(1, ceiling(iterations / 150))`, and the animation interval is about 200 ms, so a full Run plays in about 30 seconds and Runs of 150 iterations or fewer advance one iteration per frame.
 - After each Run, the slider resets to iteration 1, paused.
 - Changing any setting other than burn-in does nothing until Run is pressed. Changing burn-in re-renders the trace shading, the histogram and the diagnostics for the current Run immediately.
@@ -220,11 +212,6 @@ The app calls `summarise_chain` on every playback frame with `upto` = the viewed
 - Changing iterations resets the burn-in to 10% of iterations, rounded.
 - Defaults: Drug trial, k = 14, n = 20, step size 0.1, starting point 0.5, 5,000 iterations, burn-in 500, seed 42.
 
-### Run log
-
-- A reactive table held only in the session. It resets on page reload.
-- One row is appended per Run, computed when the Run is made from the full chain with the burn-in in effect at that moment: Run number, preset (with "k/n" for the Drug trial), step size, starting point, iterations, burn-in, seed, acceptance rate, ESS, estimate.
-- Clicking a row restores that row's settings into the controls. The user then presses Run to reproduce it exactly.
 
 ### Chain Doctor
 
@@ -240,7 +227,7 @@ The app calls `summarise_chain` on every playback frame with `upto` = the viewed
 Takes the output of `read_draws` and returns one row per parameter with `parameter`, `chains`, `draws_per_chain`, `mean`, `sd`, `rhat`, `ess`, `status`, and a list of `problems`.
 
 - **R-hat**: split R-hat (Gelman et al., *Bayesian Data Analysis*, 3rd ed., ch. 11). Split each chain in half, then compute the between- and within-chain variance over the 2m halves. `NA` when there is only one chain. Base R only.
-- **ESS**: the multi-chain ESS (BDA3, ch. 11). Split each chain in half as for R-hat, average the half-chains' autocovariances, and combine them into one autocorrelation per lag, ρ_t = 1 − (W − mean autocovariance at lag t) / var⁺, so chains that disagree lower the ESS. Truncate the sum with the same Geyer code as `summarise_chain` (reuse it, and its autocovariances; do not write a second truncation rule). This replaced an earlier sum of per-chain ESS (Dec 13), which could not agree with `posterior` when chains disagree. The README says this is simpler than Stan's rank-normalized ESS.
+- **ESS**: the multi-chain ESS (BDA3, ch. 11). Split each chain in half as for R-hat, average the half-chains' autocovariances, and combine them into one autocorrelation per lag, ρ_t = 1 − (W − mean autocovariance at lag t) / var⁺, so chains that disagree lower the ESS. Truncate the sum with the same Geyer code as `summarise_chain` (reuse it, and its autocovariances; do not write a second truncation rule). This replaced an earlier sum of per-chain ESS, which could not agree with `posterior` when chains disagree.
 - **Status thresholds** (the worst one wins):
 
 | Check | Green | Yellow | Red |
@@ -251,7 +238,7 @@ Takes the output of `read_draws` and returns one row per parameter with `paramet
 
 #### Verdict and fixes
 
-The verdict has three parts, so that no advice is repeated for every parameter (changed from one paragraph of per-parameter sentences on Dec 13):
+The verdict has three parts:
 
 1. **One line about the whole file**:
    - Too short: "Only N draws per chain, too few to trust any diagnostic."
@@ -286,7 +273,7 @@ R-hat is shown as the symbol R̂ in the app. "See it happen" and "See the fix" s
 
 A Python re-implementation during planning gave: Healthy R-hat 1.006 and ESS about 1,750; Chains disagree R-hat 6.7 and ESS 36; Sticky R-hat 1.03 and ESS 87; Too short ESS 98. Chains sticky enough for a red ESS also push R-hat above 1.01, so Sticky is not expected to have a green R-hat. Re-check these numbers in R after generating the files.
 
-Re-checked in R (Dec 13, multi-chain ESS): Healthy R-hat 1.003, ESS 1,649 (all green); Chains disagree R-hat 5.49, ESS 4; Sticky R-hat 1.038, ESS 60; Too short R-hat 1.050, ESS 50, 100 draws per chain. R-hat matches `posterior::rhat_basic()` exactly and ESS is within 5% of `posterior::ess_basic()` on all four. Slow mixing also pushes R-hat up: at step size 0.2, 21 of 40 seed sets gave red ESS with R-hat no worse than yellow. The Sticky seeds are therefore chosen, not fixed in advance: `make_examples.R` tries seed bases 300, 310, 320, … in order and keeps the first that shows slow mixing (370), and says so in a comment. The Sticky test then checks that the committed file still shows its problem.
+Re-checked in R: Healthy R-hat 1.003, ESS 1,649 (all green); Chains disagree R-hat 5.49, ESS 4; Sticky R-hat 1.038, ESS 60; Too short R-hat 1.050, ESS 50, 100 draws per chain. R-hat matches `posterior::rhat_basic()` exactly and ESS is within 5% of `posterior::ess_basic()` on all four. Slow mixing also pushes R-hat up: at step size 0.2, 21 of 40 seed sets gave red ESS with R-hat no worse than yellow. The Sticky seeds are therefore chosen, not fixed in advance: `make_examples.R` tries seed bases 300, 310, 320, … in order and keeps the first that shows slow mixing (370), and says so in a comment. The Sticky test then checks that the committed file still shows its problem.
 
 ### Design for multiple chains
 
@@ -318,7 +305,7 @@ Tests check external behaviour through the two seams, `run_chain()` and `summari
    | Standard normal | 2.4 | 0.014 | 0.028 | 0.06 |
    | Bimodal | 4 | 0.060 | 0.141 | 0.25 |
 
-   Quartiles must also be within tolerance of the true quartiles. Calibrate those tolerances the same way (4 times the sd over 30 seeds) when writing the test, and record the calibration in a comment. Calibrated (Dec 13): Q1, Q2, Q3 tolerances 0.008, 0.009, 0.008 (Drug trial); 0.08 each (Standard normal); 0.47, 0.18, 0.09 (Bimodal, whose Q1 sits in the small mode). The measured spread of the mean matched planning. Opposite test: Bimodal with step size 0.05, started at −3, must have an estimate below 0, far from the true +1.2. During planning it gave −3.21.
+   Quartiles must also be within tolerance of the true quartiles. Calibrate those tolerances the same way (4 times the sd over 30 seeds) when writing the test, and record the calibration in a comment. Calibrated: Q1, Q2, Q3 tolerances 0.008, 0.009, 0.008 (Drug trial); 0.08 each (Standard normal); 0.47, 0.18, 0.09 (Bimodal, whose Q1 sits in the small mode). The measured spread of the mean matched planning. Opposite test: Bimodal with step size 0.05, started at −3, must have an estimate below 0, far from the true +1.2. During planning it gave −3.21.
 5. **ESS is accurate.** On simulated AR(1) chains (φ ∈ {0, 0.5, 0.9}, n = 20,000, fixed seeds), whose true ESS is n(1 − φ)/(1 + φ), `summarise_chain` gives an ESS that, averaged over seeds 1 to 20, is within 5% of the truth, and for one chain (seed 1) is within 15% of `coda::effectiveSize()`. A single chain cannot be held to 15% of the truth: at φ = 0.9 the ESS has sd 9% across seeds and lands outside 15% for about 1 seed in 10 (seed 1 included). The average has sd of at most 2%, so 5% still catches a real bias.
 
 ### Edge cases
@@ -330,7 +317,6 @@ Tests check external behaviour through the two seams, `run_chain()` and `summari
 - The acceptance rate from position changes equals the mean of the Run's `accepted` column over iterations 2..upto.
 - The defaults give the same result as `burn_in = 0, upto = length(chain)`.
 
-The edge-case tests are written together with `summarise_chain` (Saturday morning), because the Explorer panels are built on it; test layer 5 follows on Sunday.
 
 ### Chain Doctor tests
 
@@ -350,54 +336,31 @@ A GitHub Actions workflow installs R, `testthat`, `coda` and `posterior` and run
 
 1. The GitHub Pages URL loads in a fresh private window and the loading message appears.
 2. A default Run (seed 42), viewed at its last iteration, shows the same estimate in the diagnostics panel as `summarise_chain` on the same Run in native R. The same settings with 10 iterations, stepped through iterations 1 to 5, show the same r and u under the walk panel as `run_chain` in native R. (The r and u come from the same random number stream as the positions, so matching them checks the stream without an extra on-screen readout.)
-3. All four panels and the Run log render, playback runs, and pausing and dragging the slider both work.
+3. All four panels render, playback runs, and pausing and dragging the slider both work.
 4. Each preset Runs, and an invalid Drug trial input disables Run with its message.
-5. Chain Doctor shows the expected status for each of the four example files, and a draws file exported from a real brms fit loads.
+5. Chain Doctor shows the expected status for each of the four example files.
 
-### Prior art
-
-The repository has no code yet, so there is no prior art in it. The course homework (for example the `oracle.R` / `tests` layout in hw-02) uses a similar pattern: plain functions checked by a test folder.
-
-## Out of Scope
-
-- **Comparing chains on screen in the Explorer** (two side by side, or three fixed), a plot of ESS against step size, and a separation slider for the Bimodal preset. These earlier stretch goals are dropped in favour of Chain Doctor.
-- **Custom targets typed in by the user.** Parsing arbitrary R expressions is a safety and validation problem, and every preset has a known true curve.
-- **Teaching captions** or other explanatory text for first-time MCMC learners.
-- **A separate speed control, step buttons or a "jump to end" button.** The single animated slider replaces them.
-- **Other proposal distributions** (non-Normal, adaptive, independence samplers), **multivariate targets**, and **other MCMC methods** (Gibbs, HMC).
-- **Multiple chains and R-hat in the Explorer.** They are in scope for Chain Doctor only. Also out: **automatic burn-in detection**.
-- **In Chain Doctor**: rank-normalized R-hat, tail ESS, rank plots, Stan divergences, and downloading the report. These are stretch only.
-- **Saving the Run log** between page visits, or exporting it.
-- **ggplot2**, `shinyWidgets`, `coda` or `posterior` in the app, or any other package beyond `shiny` and `bslib` in the browser.
-- **Automated browser tests** (shinytest2).
 
 ## Milestones
 
-Final submission is Thu Dec 17, 3:30 PM ET. The owner's target is to finish everything, including the video, by Sunday night, Dec 13. Mon Dec 14 to Thu Dec 17 is buffer only. As of Dec 11, the targets and `run_chain` exist for the Drug trial only and nothing has been deployed.
-
-| When (ET) | Milestone |
+| Row | Milestone |
 |---|---|
-| Sat Dec 12, 9:00 AM to 12:00 PM | Standard normal and Bimodal targets, `summarise_chain` with its edge-case tests, test layers 1 to 3. |
-| Sat Dec 12, 12:00 to 1:00 PM | First Shinylive deployment to GitHub Pages with one preset playing back, plus the seed-42 check against native R. |
-| Sat Dec 12, 2:00 to 4:00 PM | All four Explorer panels, playback with the trail, burn-in and the estimate. Deploy again. |
-| Sat Dec 12, 4:00 to 8:00 PM | Chain Doctor: example files, `read_draws`, `diagnose_chains`, the table, the verdict and the trace plot. Deploy again. |
-| Sun Dec 13, 9:00 AM to 12:00 PM | Test layers 4 and 5, Chain Doctor tests, CI with badge, manual deployment checklist. |
-| Sun Dec 13, 12:00 to 2:30 PM | README (including a comparison with existing tools) and AI_USAGE.md. |
-| Sun Dec 13, 2:30 to 8:00 PM | Video script, recording, and upload (unlisted YouTube). |
-| Thu Dec 17, 3:30 PM | Final submission: repository plus video. |
+| 1 | Standard normal and Bimodal targets, `summarise_chain` with its edge-case tests, test layers 1 to 3. |
+| 2 | First Shinylive deployment to GitHub Pages with one preset playing back, plus the seed-42 check against native R. |
+| 3 | All four Explorer panels, playback with the trail, burn-in and the estimate. Deploy again. |
+| 4 | Chain Doctor: example files, `read_draws`, `diagnose_chains`, the table, the verdict and the trace plot. Deploy again. |
+| 5 | Test layers 4 and 5, Chain Doctor tests, CI with badge, manual deployment checklist. |
 
-**If behind, cut in this order:** the Run log (stories 47 to 50; story 48, clicking a row to reload it, is cut regardless), the Chain Doctor autocorrelation plot, then the Explorer autocorrelation plot. Never cut the verdict, the "See it happen" and "See the fix" links, or the tests: they are what sets Chain Doctor apart from existing tools.
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| The first Shinylive/webR deployment fails or behaves differently from native R. | Deploy one preset by Saturday 1 PM, not at the end. Check deployments with the manual checklist, including the seed-42 comparison with native R. |
+| The first Shinylive/webR deployment fails or behaves differently from native R. | Check deployments with the manual checklist, including the seed-42 comparison with native R. |
 | Playback draws more slowly in webR than estimated. | Base graphics only (ADR 0002). Keep per-frame work to `summarise_chain` plus four base plots. If it's still too slow, lengthen the animation interval or reduce the trail before cutting features. |
 | webR's first page load is slow. | Only `shiny` and `bslib` in the browser. Show a loading message. Mention the expected wait in the README. |
 | The webR random number stream differs from native R for the same seed. | `run_chain` draws a fixed sequence (one Normal, then one Uniform, per iteration) after a single `set.seed`. The manual checklist compares seed 42 directly. If they differ, document it; reproducibility within the app still holds. |
 | The ESS method disagrees with `coda` on some chains. | Test layer 5 bounds the disagreement at 15% on chains with known ESS. Investigate any failure before shipping. |
-| The weekend schedule slips. | Deploy early (Saturday by 1 PM) and follow the cut order under **Milestones**. Mon Dec 14 to Thu Dec 17 is buffer. |
 | `posterior` is not installed where the tests run. | It is needed by the tests only. Install it in CI alongside `testthat` and `coda`. |
 
 ## Further Notes
@@ -416,115 +379,3 @@ The app is described as showing the sampler "in real time", but pressing Run com
 ### ADR 0002: Base R graphics, not ggplot2
 
 All four panels are drawn with base R graphics because playback redraws them on every frame inside webR. Measured in native R 4.5.2 on a 5,000-iteration Run, base graphics drew the four panels in about 10 ms per frame and ggplot2 4.0.3 in about 267 ms (≈28× slower); webR is slower still for both, so ggplot2 would cut playback to roughly one frame per second. ggplot2 would also add 10 packages (13.7 MB) to the first page load on top of what Shiny already downloads. Do not switch to ggplot2 without re-measuring playback in the deployed app.
-
-## Glossary
-
-### Sampler
-
-**Target**:
-The distribution the sampler is trying to draw from, known only up to a constant.
-_Avoid_: Posterior (except for the Drug trial), density, f
-
-**Current position**:
-The value the chain is at before a step, written x.
-_Avoid_: State, current sample
-
-**Starting point**:
-The current position before the first iteration; each preset has its own default, and it must be a value where the target is positive.
-_Avoid_: Initial value, x0, seed
-
-**Proposal**:
-The candidate value x' = x + a Normal(0, s) step, offered for acceptance or rejection.
-_Avoid_: Candidate, jump
-
-**Step size**:
-The standard deviation s of the proposal's Normal step; the tuning knob the app is about.
-_Avoid_: Proposal width, sigma, scale
-
-**Acceptance ratio**:
-r = f(x') / f(x), the target at the proposal divided by the target at the current position.
-_Avoid_: Acceptance probability, Hastings ratio
-
-**Uniform draw**:
-The value u drawn from Uniform(0, 1) and compared to the acceptance ratio; the proposal is accepted when u < r.
-_Avoid_: Random number, threshold
-
-**Chain**:
-The full ordered record of positions, one per iteration, with the current position recorded again after each rejection.
-_Avoid_: Samples, trace, run
-
-### Playback
-
-**Run**:
-One complete chain computed in a single go from the chosen settings and seed, together with every proposal, acceptance ratio, uniform draw and accept/reject outcome; pressing Run produces a new one.
-_Avoid_: Simulation, session
-
-**Viewed iteration**:
-The iteration the panels are currently showing during playback of a Run.
-_Avoid_: Current step, frame, playhead
-
-**Trail**:
-The last 50 proposals up to the viewed iteration, drawn on the walk panel in green (accepted) or red (rejected) and fading with age.
-_Avoid_: History, recent proposals, path
-
-**Run log**:
-The table of past Runs in this page visit, one row per Run with its settings, burn-in, seed, acceptance rate, ESS and estimate.
-_Avoid_: History, results table
-
-**True curve**:
-The exact, normalized density of the target, drawn on the walk panel and over the histogram from the first sample so the histogram can be compared with it.
-_Avoid_: Truth, reference density, exact answer
-
-### Diagnostics
-
-**Burn-in**:
-The user-chosen number of early iterations discarded before the chain is used for the histogram, estimate, ESS and autocorrelation; the acceptance rate still counts them.
-_Avoid_: Warm-up, transient
-
-**Estimate**:
-The mean of the chain after burn-in, up to the viewed iteration, shown next to the true mean of the target.
-_Avoid_: Result, answer, posterior mean (except for the Drug trial)
-
-**ESS**:
-The effective sample size: how many independent draws the kept part of the chain is worth, computed from the same autocorrelations the autocorrelation plot shows.
-_Avoid_: Effective N, n_eff
-
-**Acceptance rate**:
-The fraction of proposals accepted so far in a chain; distinct from the acceptance ratio, which belongs to a single proposal.
-_Avoid_: Acceptance ratio, acceptance probability
-
-### Presets
-
-**Preset**:
-One of the named targets the user picks from: Drug trial, Standard normal, Bimodal distribution.
-_Avoid_: Example, scenario, model
-
-**Drug trial**:
-The preset that estimates a response rate p from k successes in n patients under a flat prior; its exact answer is Beta(k + 1, n − k + 1).
-_Avoid_: Binomial preset, Beta example
-
-**Bimodal distribution**:
-The preset whose target is a 30/70 mixture of Normal(−3, 1) and Normal(3, 1); it shows a small step size getting stuck in one mode.
-_Avoid_: Mixture preset, two-humped target
-
-### Chain Doctor
-
-**Draws file**:
-The CSV a user uploads to Chain Doctor, one row per draw, one column per parameter, plus an optional `.chain` column.
-_Avoid_: Samples file, output, fit
-
-**Parameter**:
-One numeric column of a draws file.
-_Avoid_: Variable, column (in UI text)
-
-**R-hat**:
-Split R-hat, comparing the variance between and within half-chains; near 1 when the chains agree. Written "R-hat" in code and documents, and shown as the symbol R̂ (an R with a hat) in the app.
-_Avoid_: Rhat, PSRF, Gelman-Rubin
-
-**Status**:
-Green, yellow or red for one parameter, the worst of its checks.
-_Avoid_: Grade, flag, health
-
-**Verdict**:
-The plain-language paragraph summarising every problem found in a draws file.
-_Avoid_: Summary, report, diagnosis

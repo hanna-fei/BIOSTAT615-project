@@ -50,12 +50,8 @@ _Avoid_: Current step, frame, playhead
 The last 50 proposals up to the viewed iteration, drawn on the walk panel in green (accepted) or red (rejected) and fading with age.
 _Avoid_: History, recent proposals, path
 
-**Run log**:
-The table of past Runs in this page visit, one row per Run with its settings, burn-in, seed, acceptance rate, ESS and estimate.
-_Avoid_: History, results table
-
 **True curve**:
-The exact, normalized density of the target, drawn on the walk panel and over the histogram from the first sample so the histogram can be compared with it.
+The exact, normalized density of the target, drawn on the walk panel and over the histogram from iteration 1 so the histogram can be compared with it.
 _Avoid_: Truth, reference density, exact answer
 
 ## Diagnostics
@@ -69,7 +65,7 @@ The mean of the chain after burn-in, up to the viewed iteration, shown next to t
 _Avoid_: Result, answer, posterior mean (except for the Drug trial)
 
 **ESS**:
-The effective sample size: how many independent draws the kept part of the chain is worth, computed from the same autocorrelations the autocorrelation plot shows.
+The effective sample size: how many independent draws the kept part of the chain is worth, computed from the same autocorrelations the autocorrelation plot shows in the Explorer.
 _Avoid_: Effective N, n_eff
 
 **Acceptance rate**:
@@ -109,5 +105,5 @@ Green, yellow or red for one parameter, the worst of its checks.
 _Avoid_: Grade, flag, health
 
 **Verdict**:
-The plain-language paragraph summarising every problem found in a draws file.
+The plain-language summary of a draws file: an overall line, what is wrong with each parameter, and what to do. 
 _Avoid_: Summary, report, diagnosis
