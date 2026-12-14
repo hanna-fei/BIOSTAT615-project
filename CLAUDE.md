@@ -8,7 +8,6 @@ BIOSTAT 615 final project: Metropolis-Hastings Explorer + Chain Doctor, an R Shi
 - Only `shiny` and `bslib` may be used by the app. `testthat`, `coda`, and `posterior` are for tests only. Base R graphics only, no ggplot2.
 - The sampler and diagnostics are plain R functions with no Shiny code (`run_chain`, `summarise_chain`, `read_draws`, `diagnose_chains`). Tests go through these functions only.
 - After any code change, run the tests and show me the result before saying a task is done.
-- Deadline: everything finished by Sunday Dec 13. Prefer the simplest approach that meets the spec.
 
 ## Agent skills
 
